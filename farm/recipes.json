@@ -1,0 +1,18 @@
+{
+  "faststart": {
+    "inputs": ["in.mp4"],
+    "outputs": ["out.mp4"],
+    "args": ["-y", "-i", "{in_mp4}", "-c", "copy", "-movflags", "+faststart", "{out_mp4}"]
+  },
+  "reel-h264": {
+    "inputs": ["in.mp4"],
+    "outputs": ["out.mp4"],
+    "args": ["-y", "-i", "{in_mp4}", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+             "-r", "30", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", "{out_mp4}"]
+  },
+  "poster": {
+    "inputs": ["in.mp4"],
+    "outputs": ["poster.jpg"],
+    "args": ["-y", "-i", "{in_mp4}", "-frames:v", "1", "-q:v", "2", "{poster_jpg}"]
+  }
+}
