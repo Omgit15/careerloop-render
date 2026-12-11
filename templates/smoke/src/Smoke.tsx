@@ -9,10 +9,10 @@ export const Smoke: React.FC<SmokeProps> = ({ title }) => {
   const { durationInFrames } = useVideoConfig();
   const n = Math.round(interpolate(frame, [0, durationInFrames - 1], [0, 100], { extrapolateRight: "clamp" }));
   return (
-    <AbsoluteFill style={{ background: "#0F172A", color: "#F8FAFC", fontFamily: "Noto Sans, sans-serif",
+    <AbsoluteFill style={{ background: "#222222", color: "#FFFFFF", fontFamily: "Noto Sans, sans-serif",
       alignItems: "center", justifyContent: "center", gap: 40 }}>
       <div style={{ fontSize: 96, fontWeight: 800, maxWidth: 900, textAlign: "center", opacity: interpolate(frame, [0, 15], [0, 1], { extrapolateRight: "clamp" }) }}>{title}</div>
-      <div style={{ fontSize: 220, fontWeight: 900, color: "#F59E0B" }}>{n}</div>
+      <div style={{ fontSize: 220, fontWeight: 900, color: "#3399FF" }}>{n}</div>
     </AbsoluteFill>
   );
 };

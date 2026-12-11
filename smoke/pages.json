@@ -1,7 +1,7 @@
 {
  "pages": [
-  "<div data-frame style='width:1080px;height:1350px;background:#0F172A;color:#F8FAFC;font-family:Noto Sans,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px'><div data-t='h' style='font-size:96px;font-weight:800;max-width:900px;text-align:center'>Synthetic page one</div><div data-t='n' style='font-size:220px;font-weight:900;color:#F59E0B'>1/2</div></div>",
-  "<div data-frame style='width:1080px;height:1350px;background:#0F172A;color:#F8FAFC;font-family:Noto Sans,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px'><div data-t='h' style='font-size:96px;font-weight:800;max-width:900px;text-align:center'>Synthetic page two</div><div data-t='n' style='font-size:220px;font-weight:900;color:#F59E0B'>2/2</div></div>"
+  "<div data-frame style='width:1080px;height:1350px;background:#222222;color:#FFFFFF;font-family:Noto Sans,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px'><div data-t='h' style='font-size:96px;font-weight:800;max-width:900px;text-align:center'>Synthetic page one</div><div data-t='n' style='font-size:220px;font-weight:900;color:#3399FF'>1/2</div></div>",
+  "<div data-frame style='width:1080px;height:1350px;background:#222222;color:#FFFFFF;font-family:Noto Sans,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px'><div data-t='h' style='font-size:96px;font-weight:800;max-width:900px;text-align:center'>Synthetic page two</div><div data-t='n' style='font-size:220px;font-weight:900;color:#3399FF'>2/2</div></div>"
  ],
  "scripts": {
   "fit": "(min) => { document.querySelectorAll('[data-t]').forEach(e => { let s = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 2 && s - 2 >= min) { s -= 2; e.style.fontSize = s + 'px'; } }); }",

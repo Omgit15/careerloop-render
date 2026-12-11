@@ -1,4 +1,4 @@
-# careerloop-render
+# Render farm
 
 A render farm on free GitHub-hosted runners. It holds generic renderers and synthetic templates only:
 
