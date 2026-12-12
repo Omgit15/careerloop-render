@@ -1,9 +1,5 @@
-vendor/
-fonts.json
 __pycache__/
 .pytest_cache/
 .venv/
-job.json
-payload.json
-studio/
+node_modules/
 out/

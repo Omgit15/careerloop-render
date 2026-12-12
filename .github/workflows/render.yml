@@ -1,72 +1,76 @@
 name: render
-# careerloop-studio's Instagram lane sends repository_dispatch (event render-carousel) with
-# RENDER_REPO_TOKEN. The JPEGs are committed under renders/<id>/ on main, which GitHub Pages
-# serves at https://omgit15.github.io/careerloop-render/renders/<id>/NN.jpg.
+# The render farm. A private requester sends repository_dispatch (event render-farm) with a list of jobs; each job
+# names a kind (html, remotion, ffmpeg), numeric or token params, and signed, short-lived URLs: GET for its inputs,
+# PUT for its outputs, its log and its status. This repository holds no secret, and nothing a job reads or writes is
+# kept here: no artifacts, no commits, no Pages. The matrix is job indexes, every URL is masked before any step
+# runs, and each job prints one line (index, result code, seconds). The request is read from the event file only.
+run-name: render ${{ github.event.client_payload.batch }}
 on:
   repository_dispatch:
-    types: [render-carousel]
-  workflow_dispatch:
-    inputs:
-      job:
-        description: 'Job JSON: {"id": "ig-...", "engine": "chromium", "slides": [...]}'
-        required: true
-        type: string
+    types: [render-farm]
 
 permissions:
-  contents: write
-
-concurrency:
-  group: render
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  render:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      index: ${{ steps.plan.outputs.index }}
+      max: ${{ steps.plan.outputs.max }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Read the pinned generator SHA
-        id: pin
-        run: echo "sha=$(jq -r .generator.sha render.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: idrsdev/instagram-carousel-generator
-          ref: ${{ steps.pin.outputs.sha }}
-          path: vendor/idrs
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.12.12"
+      - name: Check the request and plan the matrix
+        id: plan
+        run: python -m farm.plan
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.max) }}
+      matrix:
+        index: ${{ fromJSON(needs.plan.outputs.index) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12.12"
           cache: pip
-      - run: python -m pip install -r requirements.txt
-      - name: Write the job file (validated again by render.py)
+      - name: Which tools this job needs
+        id: kind
+        run: python -m farm.kind "${{ matrix.index }}"
+      - name: Playwright (pinned in requirements.txt) and its browser
+        if: steps.kind.outputs.kind == 'html'
         env:
-          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
-          INPUT_JOB: ${{ inputs.job }}
+          CHANNEL: ${{ steps.kind.outputs.channel }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ]; then
-            printf '%s' "$PAYLOAD" > job.json
-          else
-            printf '%s' "$INPUT_JOB" > job.json
-          fi
-          engine=$(jq -r '.engine // "chromium"' job.json)
-          case "$engine" in chromium|chrome) ;; *) echo "unknown engine"; exit 1 ;; esac
-          echo "ENGINE=$engine" >> "$GITHUB_ENV"
-      - name: Install Chromium (the chrome fallback uses the runner's Google Chrome)
-        if: env.ENGINE == 'chromium'
-        run: python -m playwright install --with-deps chromium
-      - name: Fonts from the pinned generator (system fonts if Google Fonts is unreachable)
+          python -m pip install -q -r requirements.txt
+          if [ "$CHANNEL" = chromium ]; then python -m playwright install --with-deps chromium > /dev/null; fi
+      - name: Node (pinned) for Remotion
+        if: steps.kind.outputs.kind == 'remotion'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+      - name: Fonts and FFmpeg from the runner image's archive
+        if: steps.kind.outputs.kind != 'html'
         run: |
-          python vendor/idrs/skills/social-carousel-generator/scripts/download_fonts.py \
-            --ds vendor/idrs/skills/social-carousel-generator/references/design-system.sample.json \
-            --out fonts.json || echo "fonts unavailable; rendering with system fonts"
-      - run: python render.py job.json --engine "$ENGINE"
-      - name: Commit the renders to main (GitHub Pages serves them)
+          sudo apt-get -qq update > /dev/null
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg fonts-noto-core > /dev/null
+      - name: Fonts for pages
+        if: steps.kind.outputs.kind == 'html'
         run: |
-          id=$(jq -r .id job.json)
-          git config user.name "careerloop-render-bot"
-          git config user.email "careerloop-render-bot@users.noreply.github.com"
-          git add "renders/$id"
-          git commit -m "render $id" || exit 0
-          git pull --rebase
-          git push
+          sudo apt-get -qq update > /dev/null
+          sudo apt-get -qq install -y --no-install-recommends fonts-noto-core > /dev/null
+      - name: Render (inputs and outputs through signed URLs only)
+        run: python -m farm.job "${{ matrix.index }}"

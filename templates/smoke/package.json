@@ -1,0 +1,13 @@
+{
+  "name": "farm-smoke",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synthetic Remotion template for the render farm smoke test.",
+  "type": "module",
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "remotion": "4.0.545"
+  }
+}
